@@ -153,3 +153,46 @@ Now that I have the selector, it is finally possible to allocate an object:
 
     (%send *my-class* *alloc-selector* :pointer nil)
 
+Incidentally, the above crashes the process if the call to `objc-register-class-pair` is forgotten.
+
+I just remembered I wrote a function to get a method by its name:
+
+    (get-method-by-name (object-get-class *my-object*) "initWithFirstName:lastName:age:")
+
+There is also a `methods-matching-regex`, because fuck memorizing Objective-C's interminable
+selector names and trying to reconstruct them from documentation or Objective-C source code,
+where they're presented differently.
+
+The object can be initialized like this:
+
+```
+OBJ-CFFI> (%send *my-object* (method-getname (get-method-by-name (object-get-class *my-object*) "initWithFirstName:lastName:age:"))
+		 :pointer 
+		 (:string "John"
+		  :string "Doe" 
+		  :int 42))
+#.(SB-SYS:INT-SAP #X019007C0)
+OBJ-CFFI> *my-object*
+#.(SB-SYS:INT-SAP #X019007C0)
+```
+
+You can see that the call returned `*my-object*` itself, just like it was supposed to.
+
+Now to test the accessors:
+
+```
+OBJ-CFFI> (%send *my-object* (method-getname
+			      (get-method-by-name (object-get-class *my-object*)
+						  "age"))
+		 :int
+		 nil)
+26216080
+OBJ-CFFI> (%send *my-object* (method-getname
+			      (get-method-by-name (object-get-class *my-object*)
+						  "firstName"))
+		 :string
+		 nil)
+"initWithFirstName:lastName:age:"
+```
+
+Nope. It doesn't seem to be working.
