@@ -72,7 +72,7 @@ The implementation function can be created in Lisp using the `defimp` macro:
 
 It's evident that this worked, because I can see the method in the list returned by this:
 
-    (get-methods *my-class*)
+    (get-direct-methods *my-class*)
 
 I am not sure why the type string at the end begins with encodings for
 `(:id :id :sel). This was copied from the [example program](https://gist.github.com/mikeash/7603035) without understanding it.
@@ -137,3 +137,19 @@ program relies on the Objective-C compiler to generate the code to do this.
 In Lisp, I have developed the function `%send`, which sends an Objective-C message to an object.
 To use it, you need a pointer to the Objective-C `SEL` object for the method. We need the `alloc`
 selector in order to create an object. 
+
+This selector is part of the `*my-class*` class's metaclass. The method containing the selector can
+be gotten like this:
+
+    (loop for meth in (get-all-methods (object-get-class *my-class*))
+	       when (string= "alloc" (method-name meth))
+	       return meth)
+
+The selector can be obtained using another poorly-named Objective-C function:
+
+    (method-getname meth)
+
+Now that I have the selector, it is finally possible to allocate an object:
+
+    (%send *my-class* *alloc-selector* :pointer nil)
+
