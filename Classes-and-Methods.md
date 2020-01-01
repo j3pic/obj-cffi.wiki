@@ -69,6 +69,11 @@ The implementation function can be created in Lisp using the `defimp` macro:
 			      (mapcar #'encode-type
 				      '(:id :id :sel :id :id :uint))))
 
+
+It's evident that this worked, because I can see the method in the list returned by this:
+
+    (get-methods *my-class*)
+
 I am not sure why the type string at the end begins with encodings for
 `(:id :id :sel). This was copied from the [example program](https://gist.github.com/mikeash/7603035) without understanding it.
 
