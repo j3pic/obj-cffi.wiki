@@ -54,15 +54,51 @@ The `@selector` notation creates a `SEL` object, which is an opaque object.
 
 There is, however, a function named `sel_registerName` that can dynamically construct a selector.
 
+## Setting instance variables
+
+The procedure for setting an instance variable differs depending on whether
+the value is a pointer or not. 
+
+### Pointers
+
+    (object-set-ivar *my-object* (class-get-instance-variable *my-class* "variableName")
+                     value)
+
+### Non-pointers
+
+It is necessary to adapt some C code in this case:
+
+```
+        ptrdiff_t ageOffset = ivar_getOffset(class_getInstanceVariable(c, "age"));
+        
+        void setAge(int age) {
+            char *agePtr = ((char *)self) + ageOffset;
+            int *agePtr_i = (int*)agePtr;
+            *agePtr_i = age;
+        }
+```
+
+Or in Lisp:
+
+```
+    (defvar *age-offset* (ivar-get-offset (class-get-instance-variable *my-class* "age")))
+
+    (defimp set-my-class-age (value)
+      (setf (mem-ref self :int *age-offset*) value)
+
+```
+
 The implementation function can be created in Lisp using the `defimp` macro:
+
+### BUG: I notice that this function is receiving an extra parameter which is the name of the selector, before the rest of the arguments. So FIRST-NAME is the C string "initWithFirstName:lastName:age:", LAST-NAME is the C string "John", and AGE is the C string "Doe", if I pass "John", "Doe", and 42 as the arguments. I don't have time to fix it right now.
 
     (defimp test-class-init (first-name last-name age)
         (object-set-ivar self (class-get-instance-variable *my-class* "firstName")
                               first-name)
         (object-set-ivar self (class-get-instance-variable *my-class* "lastName")
                               last-name)
-        (object-set-ivar self (class-get-instance-variable *my-class* "age")
-                             age)
+        (setf (mem-ref self :int (ivar-get-offset (class-get-instance-variable *my-class* "age")))
+                       age)
         self)
 
  Here's an attempt at creating the method:
@@ -93,6 +129,12 @@ Accessing the data in a class can only be accomplished by additional methods, so
 
     (defimp test-class-first-name ()
       (object-get-instance-variable-value self (car (get-ivars *my-class*))))
+    
+    (class-add-method *my-class* (sel-register-name "firstName")
+                      (callback test-class-first-name)
+                      (apply #'concatenate 'string
+			      (mapcar #'encode-type
+				      '(:string :id :sel))))
 
 This is based on the badly-named `objc_getIvar`. It apparently only works for instance
 variables with pointer types. In the example program, this is how an integer getter is
@@ -130,6 +172,12 @@ This yields the value `24`. Then I write this accessor:
 
     (defimp my-class-age ()
       (mem-ref self :int 24))
+
+    (class-add-method *my-class* (sel-register-name "age")
+                      (callback my-class-age)
+                      (apply #'concatenate 'string
+			      (mapcar #'encode-type
+				      '(:int :id :sel))))
 
 After the methods are all created, it is necessary to register the class:
 
