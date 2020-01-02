@@ -8,7 +8,7 @@ In the Lisp library, `*ns-object*` is bound to the `NSObject` class.
 
     (defvar *my-class* (objc-alloc-class-pair *ns-object* "MadeWithLisp" 0))
 
-## Caution
+### Caution
 
 This C function can fail, in which case it will return a NULL pointer.
 
