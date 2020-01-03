@@ -288,4 +288,5 @@ OBJ-CFFI> (%send *my-object* (method-getname
 
 ```
 
-Almost there.
+Almost there. The problem is that I assumed that all `IMP` functions would return pointers,
+but the `age` accessor returns an integer.
