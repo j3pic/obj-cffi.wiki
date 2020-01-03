@@ -90,7 +90,7 @@ Or in Lisp:
 
 The implementation function can be created in Lisp using the `defimp` macro:
 
-    (defimp test-class-init ((first-name :string) (last-name :string) (age :string))
+    (defimp test-class-init ((first-name :string) (last-name :string) (age :int))
         (object-set-ivar self (class-get-instance-variable *my-class* "firstName")
                               first-name)
         (object-set-ivar self (class-get-instance-variable *my-class* "lastName")
