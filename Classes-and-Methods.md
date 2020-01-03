@@ -91,10 +91,10 @@ Or in Lisp:
 The implementation function can be created in Lisp using the `defimp` macro:
 
     (defimp test-class-init ((first-name :string) (last-name :string) (age :int))
-        (object-set-ivar self (class-get-instance-variable *my-class* "firstName")
-                              first-name)
-        (object-set-ivar self (class-get-instance-variable *my-class* "lastName")
-                              last-name)
+        (setf (objc-slot-value self "firstName")
+              (foreign-string-alloc first-name))
+        (setf (objc-slot-value self "lastName")
+              (foreign-string-alloc last-name))
         (setf (mem-ref self :int (ivar-get-offset (class-get-instance-variable *my-class* "age")))
                        age)
         self)
@@ -102,6 +102,23 @@ The implementation function can be created in Lisp using the `defimp` macro:
  Here's an attempt at creating the method:
 
     (class-add-method *my-class* (sel-register-name "initWithFirstName:lastName:age:")
+                      (callback test-class-init)
+                      (apply #'concatenate 'string
+			      (mapcar #'encode-type
+				      '(:id :id :sel :id :id :uint))))
+
+
+Due to the use of `cffi:foreign-string-alloc`, it's necessary to override this object's `dalloc`
+method:
+
+    (defimp my-class-dealloc ()
+      (foreign-string-free (objc-slot-value self "firstName"))
+      (foreign-string-free (objc-slot-value self "lastName"))
+      (%send self (method-getname
+                    (get-method-by-name self "dealloc"))
+                  :void nil :super t))
+
+    (class-add-method *my-class* (sel-register-name "dealloc")
                       (callback test-class-init)
                       (apply #'concatenate 'string
 			      (mapcar #'encode-type
@@ -126,7 +143,7 @@ The following types are the types of the parameters.
 Accessing the data in a class can only be accomplished by additional methods, so I'll add one to get the `firstName`:
 
     (defimp test-class-first-name ()
-      (object-get-instance-variable-value self (car (get-ivars *my-class*))))
+      (objc-slot-value self "firstName"))
     
     (class-add-method *my-class* (sel-register-name "firstName")
                       (callback test-class-first-name)
