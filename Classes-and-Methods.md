@@ -191,9 +191,7 @@ selector in order to create an object.
 This selector is part of the `*my-class*` class's metaclass. The method containing the selector can
 be gotten like this:
 
-    (loop for meth in (get-all-methods (object-get-class *my-class*))
-	       when (string= "alloc" (method-name meth))
-	       return meth)
+    (defvar *meth* (get-method-by-name (object-get-class *my-class*) "alloc"))
 
 The selector can be obtained using another poorly-named Objective-C function:
 
@@ -202,6 +200,12 @@ The selector can be obtained using another poorly-named Objective-C function:
 Now that I have the selector, it is finally possible to allocate an object:
 
     (%send *my-class* *alloc-selector* :pointer nil)
+
+Or more all in one step:
+
+    (defparameter *my-object*
+      (%send *my-class* (method-getname 
+                          (get-method-by-name (object-get-class *my-class*) "alloc")) :pointer nil))
 
 Incidentally, the above crashes the process if the call to `objc-register-class-pair` is forgotten.
 
