@@ -90,8 +90,6 @@ Or in Lisp:
 
 The implementation function can be created in Lisp using the `defimp` macro:
 
-### BUG: I notice that this function is receiving an extra parameter which is the name of the selector, before the rest of the arguments. So FIRST-NAME is the C string "initWithFirstName:lastName:age:", LAST-NAME is the C string "John", and AGE is the C string "Doe", if I pass "John", "Doe", and 42 as the arguments. I don't have time to fix it right now.
-
     (defimp test-class-init ((first-name :string) (last-name :string) (age :string))
         (object-set-ivar self (class-get-instance-variable *my-class* "firstName")
                               first-name)
