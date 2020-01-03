@@ -209,10 +209,6 @@ Or more all in one step:
 
 Incidentally, the above crashes the process if the call to `objc-register-class-pair` is forgotten.
 
-I just remembered I wrote a function to get a method by its name:
-
-    (get-method-by-name (object-get-class *my-object*) "initWithFirstName:lastName:age:")
-
 There is also a `methods-matching-regex`, because fuck memorizing Objective-C's interminable
 selector names and trying to reconstruct them from documentation or Objective-C source code,
 where they're presented differently.
