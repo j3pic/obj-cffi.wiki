@@ -245,21 +245,47 @@ OBJ-CFFI> *my-object*
 
 You can see that the call returned `*my-object*` itself, just like it was supposed to.
 
+You can directly inspect all of the ivars of the object using the `objc-slot-value` function:
+
+```
+(foreign-string-to-lisp (objc-slot-value *my-object* "firstName"))
+"John"
+4
+OBJ-CFFI> (foreign-string-to-lisp (objc-slot-value *my-object* "lastName"))
+"Doe"
+3
+OBJ-CFFI> (objc-slot-value *my-object* "age" :by-offset t)
+42
+OBJ-CFFI> (objc-slot-value *my-object* "age")
+#.(SB-SYS:INT-SAP #X0000002A)
+
+```
+
+That last result casts some doubt on whether it was really necessary to implement all the ivar-offset
+bullshit. Perhaps it's possible to store structs by value in ivars. That's the only use-case I can
+think of for this functionality.
+
 Now to test the accessors:
 
 ```
 OBJ-CFFI> (%send *my-object* (method-getname
 			      (get-method-by-name (object-get-class *my-object*)
-						  "age"))
-		 :int
-		 nil)
-26216080
-OBJ-CFFI> (%send *my-object* (method-getname
-			      (get-method-by-name (object-get-class *my-object*)
 						  "firstName"))
 		 :string
 		 nil)
-"initWithFirstName:lastName:age:"
+"John"
+OBJ-CFFI> (%send *my-object* (method-getname
+			      (get-method-by-name (object-get-class *my-object*)
+						  "age"))
+		 :int
+		 nil)
+; The value
+;   42
+; is not of type
+;   SB-SYS:SYSTEM-AREA-POINTER
+; when binding SB-ALIEN::VALUE
+;    [Condition of type TYPE-ERROR]
+
 ```
 
-Nope. It doesn't seem to be working.
+Almost there.
